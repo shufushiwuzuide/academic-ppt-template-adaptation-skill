@@ -1,0 +1,75 @@
+{
+  "schema": "source-bound-academic-presentation/1.0",
+  "title": "Synthetic coating comparison (migration fixture)",
+  "audience": "Skill interface reviewers; not an official-case audience",
+  "duration_minutes": 4,
+  "paper_citation": "source.md · synthetic migration fixture v1.0 · nonempirical.",
+  "paper_citation_evidence": {
+    "quote": "SYNTHETIC MIGRATION FIXTURE — NOT A REAL STUDY",
+    "locator": "title line",
+    "source": "source.md"
+  },
+  "template_path": null,
+  "migration": {
+    "origin": "examples/synthetic-migration",
+    "starting_deck": "generated at runtime by smoke_template.py; the model below is the migrated re-typing",
+    "target_template": "generated at runtime (institutional template with Title Slide / Title and Content layouts)",
+    "note": "template_path is null here; the runtime injects the actual target template path"
+  },
+  "constraints": {"max_slides": 5},
+  "slides": [
+    {
+      "id": "s01", "role": "title", "template_layout": "Title Slide",
+      "title": "Synthetic coating comparison",
+      "claim": "Template-migrated, source-bound slides.",
+      "claims": [],
+      "notes": {"transition": "Introduce the fixture as a migration example, then separate question, method and limits."}
+    },
+    {
+      "id": "s02", "role": "problem", "template_layout": "Title and Content",
+      "title": "Research scope",
+      "claim": "The comparison is single-protocol and in vitro.",
+      "evidence_id": "P2",
+      "claim_evidence": {"quote": "The question is descriptive and in vitro; it does not address durability in service or clinical performance.", "locator": "§Research question", "source": "source.md"},
+      "claims": [],
+      "notes": {"transition": "Bound what the fixture can answer before describing the protocol."}
+    },
+    {
+      "id": "s03", "role": "method", "template_layout": "Title and Content",
+      "title": "Recorded protocol",
+      "claim": "Matched coupons are incubated and measured with one assay.",
+      "evidence_id": "P3",
+      "claim_evidence": {"quote": "Each coating is applied to matched coupons, incubated under one stated condition, and measured with the same adhesion assay.", "locator": "§Method record", "source": "source.md"},
+      "claims": [],
+      "notes": {"transition": "Use the recorded protocol to explain which measurement enters the result page."}
+    },
+    {
+      "id": "s04", "role": "results", "layout": "table", "template_layout": "Title and Content",
+      "title": "Measured comparison",
+      "claim": "Coating C has the largest measured adhesion score.",
+      "evidence_id": "P4",
+      "claim_evidence": {"quote": "Coating C has the largest measured adhesion score among the three listed coatings.", "locator": "§Results", "source": "source.md"},
+      "claims": [
+        {"eid": "E4", "kind": "quantitative", "label": "Coating C adhesion", "value": 2.1, "display": "2.1", "unit": "a.u.", "evidence": {"quote": "Coating C | 2.1", "locator": "§Results table, Coating C row", "source": "source.md"}}
+      ],
+      "table": {
+        "columns": ["Coating", "Measured adhesion (a.u.)"],
+        "rows": [
+          {"eid": "T1", "cells": ["Control", "1.0"], "evidence": {"quote": "Control | 1.0", "locator": "§Results table, Control row", "source": "source.md"}},
+          {"eid": "T2", "cells": ["Coating B", "1.5"], "evidence": {"quote": "Coating B | 1.5", "locator": "§Results table, Coating B row", "source": "source.md"}},
+          {"eid": "T3", "cells": ["Coating C", "2.1"], "evidence": {"quote": "Coating C | 2.1", "locator": "§Results table, Coating C row", "source": "source.md"}}
+        ]
+      },
+      "notes": {"transition": "Read the coatings first, then the recorded central tendency.", "backup": "When asked about variation or significance, use the next limitation rather than implying error bars that were not supplied."}
+    },
+    {
+      "id": "s05", "role": "conclusion", "template_layout": "Title and Content",
+      "title": "Bounded conclusion",
+      "claim": "The source supports a descriptive ordering within one protocol.",
+      "evidence_id": "P5",
+      "claim_evidence": {"quote": "The source supports a descriptive ordering within this single-protocol fixture.", "locator": "§Conclusion and limits", "source": "source.md"},
+      "claims": [],
+      "notes": {"transition": "Close with the recorded ordering and its scope boundary.", "limits": "No significance test, durability result, or application conclusion is supplied."}
+    }
+  ]
+}

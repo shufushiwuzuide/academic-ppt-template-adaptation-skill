@@ -1,0 +1,37 @@
+{
+  "version": "1.0",
+  "note": "Planning assumptions for the template/format adaptation layer. These are explicit, versioned defaults an Agent may tighten for a given institution template, but hard floors (hard_min_*) may not be lowered. They are not measurements of a specific template and not a claim about the three official cases.",
+  "font_ladder_pt": {
+    "cover_title": 32,
+    "title": 28,
+    "section": 24,
+    "body": 18,
+    "bullet": 16,
+    "table": 12,
+    "caption": 12,
+    "footer": 10
+  },
+  "hard_min_body_pt": 14,
+  "hard_min_caption_pt": 10,
+  "title_max_lines": 2,
+  "spacing_pt": {
+    "paragraph_after": 6,
+    "bullet_after": 4,
+    "title_after": 12
+  },
+  "contrast_min_ratio": 4.5,
+  "figure_min_short_side_pt": 144,
+  "width_model": {
+    "wide_unit": 2.0,
+    "upper_unit": 0.94,
+    "base_unit": 1.0,
+    "chars_per_line_factor": 1.75,
+    "side_margin_pt": 14,
+    "note": "CJK/wide glyphs count 2 units, ASCII upper 0.94, other ASCII 1. Identical to make_deck.required_lines so verification cannot diverge from the builder."
+  },
+  "font_pairing": {
+    "latin_preference": "inherit theme major/minor latin typeface; do not substitute without recording it",
+    "ea_preference": "inherit theme east-asian typeface; record fallback when the platform lacks it",
+    "fallback_rule": "a missing glyph must be recorded in the export report, never silently reflowed"
+  }
+}
