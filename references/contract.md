@@ -3,7 +3,9 @@
 ## 1. result.json（pack_result.py 生成，评分关键）
 
 - 必含 `case_id`（取不到就 `null` 并在 `uncertainty` 记理由）；
-- 必含 `output_contract` 的**全部字段**（自动展开到顶层，无值也要有明确缺失说明）；
+- 必含原 `output_contract` 的**原样快照**（键、嵌套形状、值都不动，放到 `result.output_contract`，
+  另附 `contract_path_map` 叶子→产物映射）；原合同可能嵌套 `identification/delivery/evidence/
+  open_items/runtime`，**不扁平化、不改名**；
 - `status` 诚实：`completed` / `completed_with_review` / `partial` / `failed`；
 - `sources`：论文/模板/case.json 路径 + SHA-256；`uncertainty`：不确定性与导出告警；
   `change_records`：偏差与版本日志索引。
@@ -11,7 +13,7 @@
   `evidence_map.json`、`inheritance_report.json`、`audit_report.json`、`build_report.json`、
   `version_log.json`、`case_probe.json`、`deviation_report.md`。
 
-## 2. 审计门（audit_render.py，13 项检查，逐项落盘）
+## 2. 审计门（audit_render.py，16 项检查，逐项落盘）
 
 ① 页数预算 `page_budget`、页数与计划一致 `slide_count_matches_plan`；
 ② 模板完整性 `template_layout_inherited`（每页版式属于该模板）+ `template_masters_preserved`；
@@ -21,7 +23,10 @@
    逐页核对标题/要点/备注/独立数字）；
 ⑥ 备注反重复：`verify_deck.notes_not_verbatim`（备注不得复述标题或复读全部要点）；
 ⑦ 渲染安全：`render_pdf`、`render_pngs`、`pdf_page_count`（页数从真实 PDF 读回）+ 字体审计
-   （`template_inspect.font_audit` 读主题真实字体并报告本机缺失）。
+   （`template_inspect.font_audit` 读主题真实字体并报告本机缺失）；
+⑧ 导出横切（题面「导出环节的字体替换、图片丢失、备注错位都应被记录」，warn 级）：
+   `export_fonts`（PDF 嵌入字体 vs PPTX 声明字体）、`export_images_intact`（PDF 图数 vs PPTX 图数）、
+   `export_notes`（备注页数 = 页数），全部记入 `audit_report.export_parity`。
 
 `fail` 必须回 `slide_plan.json` 修后重跑；`warn` 记入 `result.json.uncertainty`。
 **技术文件检查通过 ≠ 汇报科学质量**，最终正确性由评审对照论文判断。

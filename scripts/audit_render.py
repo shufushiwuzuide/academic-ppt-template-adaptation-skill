@@ -127,6 +127,56 @@ def check_density(slides, max_bullets=6, max_bullet_chars=90, max_title_chars=70
     return issues
 
 
+def check_export_parity(prs, pdf):
+    """Record the cross-cutting export concerns the task names explicitly: font
+    substitution, image loss and speaker-note displacement. Informational (warn-level):
+    the PDF does not show notes, so notes are counted from the PPTX, not the PDF."""
+    out = {"fonts_declared": [], "fonts_embedded": None, "font_missing_hint": [],
+           "pptx_images": 0, "pdf_images": None, "notes_slides": 0, "slides": len(prs.slides)}
+    fonts = set()
+    for slide in prs.slides:
+        for shape in slide.shapes:
+            if not getattr(shape, "has_text_frame", False):
+                continue
+            for para in shape.text_frame.paragraphs:
+                for run in para.runs:
+                    if run.font.name:
+                        fonts.add(run.font.name)
+    out["fonts_declared"] = sorted(fonts)
+    if fonts:
+        cjk_hint = [f for f in fonts if any("\u4e00" <= ch <= "\u9fff" for ch in f) or
+                    any(x in f.lower() for x in ("song", "hei", "kai", "ming", "gothic",
+                                                 "cjk", "simsun", "msyh", "yahei"))]
+        if not cjk_hint:
+            out["font_missing_hint"] = ["no explicit CJK font declared; a latin-only font "
+                                        "may substitute Chinese glyphs on export"]
+    for slide in prs.slides:
+        for shape in slide.shapes:
+            if str(getattr(shape, "shape_type", "")) == "PICTURE (13)":
+                out["pptx_images"] += 1
+        if slide.has_notes_slide:
+            try:
+                if slide.notes_slide.notes_text_frame.text.strip():
+                    out["notes_slides"] += 1
+            except Exception:
+                pass
+    if pdf and os.path.isfile(pdf):
+        try:
+            import pymupdf as fitz  # type: ignore
+            doc = fitz.open(pdf)
+            out["pdf_images"] = sum(len(page.get_images()) for page in doc)
+            embedded = set()
+            for page in doc:
+                for f in page.get_fonts():
+                    embedded.add(f[3] if len(f) > 3 else f[0])
+            out["fonts_embedded"] = sorted(embedded)
+            doc.close()
+        except Exception:
+            out["pdf_images"] = None
+            out["fonts_embedded"] = None
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--pptx", required=True)
@@ -219,6 +269,28 @@ def main():
     dense = check_density(slides)
     chk("density_readable", not dense, f"over-dense slides: {dense[:3]}", warn_only=True)
 
+    # cross-cutting export concerns the task names explicitly: font substitution,
+    # image loss and speaker-note displacement (recorded, warn-level)
+    parity = check_export_parity(prs, pdf)
+    if parity["pdf_images"] is not None:
+        chk("export_images_intact", parity["pdf_images"] >= parity["pptx_images"],
+            f"PDF {parity['pdf_images']} images < PPTX {parity['pptx_images']} (possible loss)",
+            warn_only=True)
+    else:
+        chk("export_images_intact", True, "image parity not verifiable (no PDF renderer)",
+            warn_only=True)
+    if parity["fonts_embedded"]:
+        missing_fonts = [f for f in parity["fonts_declared"]
+                         if f.lower() not in {x.lower() for x in parity["fonts_embedded"]}]
+        chk("export_fonts", not missing_fonts,
+            f"declared fonts absent from embedded PDF fonts: {missing_fonts[:3]}", warn_only=True)
+    elif parity["font_missing_hint"]:
+        chk("export_fonts", False, "; ".join(parity["font_missing_hint"]), warn_only=True)
+    else:
+        chk("export_fonts", True, "font embedding not verifiable", warn_only=True)
+    chk("export_notes", parity["notes_slides"] == n_slides,
+        f"notes on {parity['notes_slides']}/{n_slides} slides", warn_only=True)
+
     if args.expected_slides is not None:
         chk("slide_count_matches_plan", n_slides == args.expected_slides,
             f"{n_slides} slides vs expected {args.expected_slides}")
@@ -239,6 +311,7 @@ def main():
         "geometry_out_of_bounds": oob,
         "geometry_overlaps": overlaps,
         "density_issues": dense,
+        "export_parity": parity,
         "checks": checks,
         "fails": fails,
         "warns": warns,

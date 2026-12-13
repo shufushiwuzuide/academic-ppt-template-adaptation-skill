@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""run.py - single entry point for the paper-to-academic-PPT skill.
+"""run.py - single entry point for the academic-ppt-template-adaptation skill.
 
   prepare:  python run.py prepare --case /input/case.json --out /app/output
             writes an honest result.json skeleton + probe.json + version_log.json.
@@ -34,10 +34,46 @@ def probe_case(case_path):
     if not os.path.isfile(case_path):
         return {}, f"case not found: {case_path}"
     case = load_json(case_path)
-    cand = {"paper": None, "template": None, "figures_dir": None, "case_id": None}
+    cand = {"paper": None, "template": None, "figures_dir": None, "case_id": None,
+            "start_deck": None, "tables": []}
     for k in ("case_id", "caseId", "id", "caseID"):
         if isinstance(case.get(k), str) and case[k]:
             cand["case_id"] = case[k]
+    # materials[] with explicit role hints (template / start_deck / source / figure / table):
+    # the real case marks each material's role, so prefer it over filename-suffix guessing
+    case_dir = os.path.dirname(os.path.abspath(case_path))
+
+    def resolve_rel(p):
+        if not p or os.path.isabs(p):
+            return p
+        joined = os.path.join(case_dir, p)
+        return joined if os.path.isfile(joined) else p
+
+    mats = case.get("materials") if isinstance(case.get("materials"), list) else []
+    for m in mats:
+        if not isinstance(m, dict):
+            continue
+        role = str(m.get("role_hint") or m.get("role") or "").lower()
+        rel = resolve_rel(m.get("rel") or m.get("path") or "")
+        if not rel:
+            continue
+        if role in ("template", "master", "target_template"):
+            cand["template"] = rel
+        elif role in ("start_deck", "starting_deck", "start", "source_deck", "current_deck"):
+            cand["start_deck"] = rel
+        elif role in ("source", "paper", "document", "manuscript"):
+            cand["paper"] = rel
+        elif role in ("figure", "fig", "image"):
+            cand["figures_dir"] = cand["figures_dir"] or rel
+        elif role in ("table", "data"):
+            cand["tables"].append(rel)
+    # inputs{} (source_pdf / template_pptx / starting_deck) is another material location
+    inputs = case.get("inputs") if isinstance(case.get("inputs"), dict) else {}
+    for src_key, dst_key in (("source_pdf", "paper"), ("paper", "paper"),
+                             ("template_pptx", "template"), ("template", "template"),
+                             ("starting_deck", "start_deck"), ("start_deck", "start_deck")):
+        if not cand[dst_key] and isinstance(inputs.get(src_key), str) and inputs[src_key]:
+            cand[dst_key] = resolve_rel(inputs[src_key])
     # scan case dict for path-like values
     def scan(node):
         if isinstance(node, dict):
@@ -53,6 +89,29 @@ def probe_case(case_path):
             for x in node:
                 scan(x)
     scan(case)
+    # input constraints (audience/duration/page count) and the score evidence scope the task
+    # says each case carries — surface them so the Agent covers every review checkpoint
+    def find(node, keys, out):
+        if isinstance(node, dict):
+            for k, v in node.items():
+                kl = k.lower()
+                if any(t in kl for t in keys):
+                    out[k] = v
+                find(v, keys, out)
+        elif isinstance(node, list):
+            for x in node:
+                find(x, keys, out)
+    constraints = {}
+    find(case, ("audience", "duration", "time_budget", "timebudget", "time_minutes",
+                "page_limit", "page_count", "pagecount", "slide_count", "slide_limit",
+                "target_slide_count", "font_size_floor", "min_font_size_pt", "caption_numbering",
+                "language"),
+         constraints)
+    scope = {}
+    find(case, ("evidence_scope", "score_scope", "review_scope", "evaluation_scope",
+                "evidence_requirements", "rubric", "checklist", "review_checkpoint"), scope)
+    cand["constraints"] = constraints
+    cand["evidence_scope"] = scope
     # also look for files in /input
     if not cand["paper"] or not cand["template"]:
         for d in ("/input", "."):
@@ -245,6 +304,24 @@ def edit(args):
     return r.returncode
 
 
+def extract_start(args):
+    """Dump a starting deck's per-slide content so it can be migrated into a NEW
+    template via build (cross-template adaptation, not just in-place edits)."""
+    os.makedirs(args.out, exist_ok=True)
+    r = run([py(), os.path.join(HERE, "edit_deck.py"),
+             "--start", args.start, "--extract",
+             "--out", os.path.join(args.out, "start_deck_content.json")])
+    if r.returncode != 0:
+        print(json.dumps({"status": "extract_failed", "detail": r.stderr[-400:]},
+                         ensure_ascii=False, indent=2))
+        return r.returncode
+    print(json.dumps({"status": "extracted",
+                      "content": os.path.join(args.out, "start_deck_content.json"),
+                      "next": "author slide_plan.json from the extracted content, then run.py build --template <new.pptx>"},
+                     ensure_ascii=False, indent=2))
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -258,6 +335,8 @@ def main():
     e.add_argument("--plan", required=True)
     e.add_argument("--out", default="/app/output")
     e.add_argument("--deck", default=None)
+    x = sub.add_parser("extract-start"); x.add_argument("--start", required=True)
+    x.add_argument("--out", default="/app/output")
     args = ap.parse_args()
     if args.cmd == "prepare":
         sys.exit(prepare(args))
@@ -265,6 +344,8 @@ def main():
         if not args.deck:
             args.deck = os.path.join(args.out, "deck.pptx")
         sys.exit(edit(args))
+    if args.cmd == "extract-start":
+        sys.exit(extract_start(args))
     sys.exit(build(args))
 
 

@@ -19,6 +19,17 @@ def emu2in(v): return v / 914400.0
 def set_text(tf, text, size=None, bold=False, lang="zh-CN", word_wrap=True):
     """Write text into a text frame, first paragraph, with CJK line-break markup."""
     tf.word_wrap = word_wrap
+    # never AutoFit: overflow must be fixed by shortening/redistributing, not by
+    # silently shrinking text below the readable floor (task names this as a failure)
+    try:
+        from pptx.oxml.ns import qn
+        bodyPr = tf._txBody.find(qn("a:bodyPr"))
+        if bodyPr is not None:
+            for tag in ("a:normAutofit", "a:spAutoFit"):
+                for el in bodyPr.findall(qn(tag)):
+                    bodyPr.remove(el)
+    except Exception:
+        pass
     tf.text = text
     if not text:
         return

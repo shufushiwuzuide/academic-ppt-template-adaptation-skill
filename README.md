@@ -1,4 +1,4 @@
-# 论文转学术 PPT Skill
+# 学术 PPT 模板与格式适配 Skill
 
 把「论文 + 模板」重组为**主线成立、每页可讲、每页可回溯、可编辑可复跑**的学术汇报册。
 详细规则见 `SKILL.md` 与 `references/`，评分对齐见 `SUBMISSION.md`。

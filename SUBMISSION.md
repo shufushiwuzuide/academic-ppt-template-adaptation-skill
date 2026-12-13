@@ -1,4 +1,4 @@
-# 论文转学术 PPT：断言—证据结构与模板保真的学术汇报 Skill
+# 学术 PPT 模板与格式适配：真实套用母版/版式 + 逐页证据映射 + 可复跑渲染
 
 ## 好任务
 
@@ -32,9 +32,9 @@
    手工排版型克隆模板自带页的形状树只换文字（保留校徽/色块/装饰），含图页按 44:56 切分；
    建册前先 `verify_evidence` 逐条核对引用页码存在、原文短引确实在论文文本中出现，
    建册后 `verify_deck` 把 PPTX **读回来**逐页核对标题/要点/备注/逐字数字确实落地；
-4. `audit_render`：用 office-renderer 出 PDF、pdftoppm 出逐页 PNG，跑 13 项审计
+4. `audit_render`：用 office-renderer 出 PDF、pdftoppm 出逐页 PNG，跑 16 项审计
    （页数/页数与计划一致/模板版式继承/母版保留/越界/标题重叠/密度/证据保真/备注反重复/
-   真实 PDF/逐页 PNG/PDF 页数一致/时长配速）；
+   真实 PDF/逐页 PNG/PDF 页数一致/时长配速/导出字体替换/导出图片丢失/导出备注完整）；
 5. `pack_result`：组装含 `case_id`、`output_contract` 全部字段、诚实 `status`、
    `sources`、`uncertainty`、`change_records` 的 `result.json`。
 
@@ -48,7 +48,8 @@
 ## 好效果
 
 相对基础 Agent 的典型失败，本 Skill 用可机器核验的约束兜住三件事：主线与论文贡献一致
-（不是流程约定）、每页能回溯到论文图/表/章节/页码、成品在指定模板中可打开可编辑可复跑。
+（「问题→方法→结果→限制」只是页序默认骨架，内容落到论文自己的贡献句）、每页能回溯到论文
+图/表/章节/页码、成品在指定模板中可打开可编辑可复跑。
 `plan_check.py` 逐页强制"一句主张、跨页不复读、备注不复述页面文字"，`template_inspect`/
 `inheritance_report` 保证模板外观进入成品而不是退化成白纸，`audit_render` 保证 PDF 页数与
 PPTX 一致并诚实报告渲染是否可用。这些检查项都落到产物 JSON 中，评审可逐项复核。

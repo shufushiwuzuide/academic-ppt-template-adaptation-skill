@@ -45,6 +45,26 @@ def contract_keys(case):
     return out
 
 
+def leaf_map(oc, resolve):
+    """Dotted leaf path -> result field, using resolve() to bind a leaf to a real artifact."""
+    out = {}
+
+    def walk(node, prefix):
+        if isinstance(node, dict):
+            for k, v in node.items():
+                p = f"{prefix}.{k}" if prefix else str(k)
+                if isinstance(v, (dict, list)):
+                    walk(v, p)
+                else:
+                    if resolve(k):
+                        out[p] = k
+        elif isinstance(node, list):
+            for i, v in enumerate(node):
+                walk(v, f"{prefix}[{i}]")
+    walk(oc, "")
+    return out
+
+
 def extract_case_id(case):
     for k in ("case_id", "caseId", "id", "caseID"):
         if isinstance(case.get(k), str) and case[k]:
@@ -106,6 +126,12 @@ def main():
     result = {"case_id": cid, "status": args.status or ("running" if args.bootstrap else "partial")}
     null_reasons = {}
 
+    # keep the original output_contract as an untouched snapshot (nested shape preserved);
+    # never flatten or rename the original keys
+    oc = case.get("output_contract") or case.get("outputContract")
+    if oc is not None:
+        result["output_contract"] = oc
+
     # map well-known contract fields to real artifacts
     mapping = {}
     if args.pptx:
@@ -124,10 +150,11 @@ def main():
     if args.inheritance:
         mapping.update({"inheritance_report": args.inheritance, "template_report": args.inheritance,
                         "template_inheritance": args.inheritance, "inheritance": args.inheritance,
+                        "template_map": args.inheritance, "layout_map": args.inheritance,
                         "模板继承": args.inheritance})
     if args.audit:
         mapping.update({"audit_report": args.audit, "verification_report": args.audit,
-                        "audit": args.audit, "审计": args.audit})
+                        "audit": args.audit, "verification": args.audit, "审计": args.audit})
     if args.build_report:
         mapping.update({"build_report": args.build_report, "render_report": args.build_report})
     if args.deviation:
@@ -140,7 +167,7 @@ def main():
         k = key.lower()
         if any(t in k for t in ("evidence", "证据", "trace")):
             return args.evidence_map
-        if any(t in k for t in ("inherit", "template", "模板")):
+        if any(t in k for t in ("inherit", "template", "layout", "map", "模板")):
             return args.inheritance
         if any(t in k for t in ("preview", "render", "export", "pdf", "png", "预览", "导出")):
             return args.pdf
@@ -153,6 +180,9 @@ def main():
         if "note" in k or "讲稿" in k:
             return args.pptx
         return None
+
+    if oc is not None:
+        result["contract_path_map"] = leaf_map(oc, fuzzy)
 
     overrides = {}
     if args.overrides and os.path.isfile(args.overrides):
@@ -238,6 +268,29 @@ def main():
                     "item": "render", "reason": f"PDF pages {au['pdf_pages']} != slides {au['slides']}"})
         except (OSError, json.JSONDecodeError):
             pass
+    # page-level gold standard (subjective-judgement four-piece record: answer=claim,
+    # locator=evidence, acceptable_range, uncertainty)
+    if args.plan and os.path.isfile(args.plan):
+        try:
+            pl = load_json(args.plan)
+            gs = [{"slide": s.get("id"), "role": s.get("role"),
+                   "claim": s.get("claim"), "title": s.get("title"),
+                   "evidence": [{"ref_id": e.get("ref_id"), "page": e.get("page"),
+                                 "verbatim": e.get("verbatim")} for e in (s.get("evidence") or [])],
+                   "acceptable_range": s.get("acceptable_range"),
+                   "uncertainty": s.get("uncertainty")}
+                  for s in (pl.get("slides") or [])]
+            if gs:
+                result["page_gold_standard"] = gs
+        except (OSError, json.JSONDecodeError):
+            pass
+    # classify every uncertainty item into the task's three required categories:
+    # 材料缺失 / 无法判断 / 运行失败, stated separately
+    _CAT = {"source_missing": "material_missing", "input": "material_missing",
+            "paper_ingest": "cannot_judge", "toolchain": "run_failed",
+            "render": "run_failed", "time_budget": "run_failed"}
+    for _u in result.get("uncertainty") or []:
+        _u.setdefault("category", _CAT.get(_u.get("item"), "cannot_judge"))
     result["null_reasons"] = null_reasons
     result["change_records"] = [{"time": now_iso(), "step": "pack_result",
                                  "action": "result.json assembled",

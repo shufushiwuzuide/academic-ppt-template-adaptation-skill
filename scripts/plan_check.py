@@ -83,6 +83,14 @@ def main():
                 chk(f"evidence_support[{cid}.{j}]", False, f"bad support {e.get('support')!r}")
                 fails.append(f"evidence_support[{cid}.{j}]")
 
+        # subjective-judgement four-piece record: reference answer = claim, source locator =
+        # evidence.ref_id/page/verbatim, acceptable range = slide.acceptable_range, uncertainty =
+        # slide.uncertainty (content pages must state the acceptable range, not just the answer)
+        if s.get("role") not in ("title",):
+            ar = s.get("acceptable_range")
+            chk(f"acceptable_range[{cid}]", isinstance(ar, str) and bool(ar.strip()),
+                f"acceptable_range missing or not a non-empty string: {ar!r}")
+
         # notes separated from page text
         notes = s.get("notes") or {}
         body = " ".join([claim, title] + (s.get("bullets") or []))

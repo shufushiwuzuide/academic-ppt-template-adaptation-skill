@@ -84,11 +84,62 @@ def find_body_shape(slide):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--start", required=True, help="original starting deck")
-    ap.add_argument("--plan", required=True, help="edits.json with ops[]")
+    ap.add_argument("--plan", default=None, help="edits.json with ops[] (unused in --extract)")
     ap.add_argument("--out", required=True)
     ap.add_argument("--report", default=None)
     ap.add_argument("--change-log", default=None)
+    ap.add_argument("--extract", action="store_true",
+                    help="dump each slide's title/body/pictures/notes to JSON so the "
+                         "content can be migrated into a NEW template via run.py build")
     args = ap.parse_args()
+
+    if args.extract:
+        from pptx import Presentation as _P
+        prs = _P(args.start)
+        img_dir = os.path.join(os.path.dirname(os.path.abspath(args.out)), "start_images")
+        os.makedirs(img_dir, exist_ok=True)
+        slides_out = []
+        for i, slide in enumerate(prs.slides, 1):
+            title = ""
+            try:
+                if slide.shapes.title is not None:
+                    title = slide.shapes.title.text_frame.text.strip()
+            except Exception:
+                pass
+            body = []
+            pics = []
+            for sh in slide.shapes:
+                try:
+                    if getattr(sh, "has_text_frame", False):
+                        t = sh.text_frame.text.strip()
+                        if t and t != title:
+                            body.extend(x.strip() for x in t.splitlines() if x.strip())
+                    if str(getattr(sh, "shape_type", "")) == "PICTURE (13)":
+                        img = sh.image
+                        ext = (img.ext or "png").lstrip(".")
+                        fname = f"slide{i}_img{len(pics)}.{ext}"
+                        img_path = os.path.join(img_dir, fname)
+                        with open(img_path, "wb") as fh:
+                            fh.write(img.blob)
+                        pics.append({"name": sh.name, "path": img_path})
+                except Exception:
+                    continue
+            notes = ""
+            try:
+                if slide.has_notes_slide:
+                    notes = slide.notes_slide.notes_text_frame.text.strip()
+            except Exception:
+                pass
+            slides_out.append({"n": i, "title": title, "body": body,
+                               "pictures": pics, "notes": notes,
+                               "layout": slide.slide_layout.name if slide.slide_layout else None})
+        os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
+        with open(args.out, "w", encoding="utf-8") as f:
+            json.dump({"start_deck": os.path.abspath(args.start), "slides": slides_out},
+                      f, ensure_ascii=False, indent=2)
+        print(json.dumps({"status": "extracted", "slides": len(slides_out),
+                          "out": os.path.abspath(args.out)}, ensure_ascii=False, indent=2))
+        return 0
 
     edits = json.load(open(args.plan, encoding="utf-8-sig"))
     ops = edits.get("ops") or edits.get("edits") or []

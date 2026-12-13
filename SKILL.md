@@ -1,9 +1,9 @@
 ---
-name: paper-to-academic-ppt
-description: Convert a research paper (PDF/text/DOCX/LaTeX) into a speakable, natively editable, template-compliant academic presentation. Restructures the paper into assertion-evidence slides (one-sentence takeaway per page) anchored to the paper's own contribution, binds every page to figure/table/section/page evidence, writes structured speaker notes separate from slide text, fills a provided .pptx template (skeleton or hand-built) while preserving its master/layout/footer, renders real PDF/PNG previews, runs an automated fidelity audit, and emits an evidence map plus a contract-preserving result.json. Use when turning a paper into a talk, adapting a paper deck to a template/starter deck, or auditing slide evidence and layout.
+name: academic-ppt-template-adaptation
+description: Adapt academic presentation content into a provided master/layout-based .pptx template with genuine inheritance: identify the template's masters, layouts, placeholders, theme fonts and colors, fill each slide into the correct layout, keep page-level evidence (figure/table/section/page) bound to the source paper, handle missing placeholders, text overflow, font fallback and image distortion with an explainable size/spacing ladder, render real PDF/PNG previews and audit export consistency, and emit a re-runnable evidence map plus a contract-preserving result.json. Use when adapting paper slides to a fixed template or starter deck, or auditing template inheritance and export rendering.
 ---
 
-# 论文转学术 PPT：断言—证据结构 + 模板保真 + 逐页证据映射
+# 学术 PPT 模板与格式适配：真实套用母版/版式 + 逐页证据映射 + 可复跑渲染
 
 把「论文 + 模板」重组成**主线成立、每页可讲、每页可回溯、可编辑可复跑**的学术汇报册。
 论文是连续叙述，PPT 是页级离散表达；转换不是把段落切成行，而是**结构重写**。本 Skill
@@ -13,7 +13,8 @@ description: Convert a research paper (PDF/text/DOCX/LaTeX) into a speakable, na
 ## 判定做对的三件事（题面原文）
 
 1. **主线与论文自身贡献一致**，而不是按段落顺序搬运——主线页取论文自己的贡献句
-   （「本研究提出/构建/验证/旨在/通过…方法…」），不是「问题→方法→结果→限制」的流程约定。
+   （「本研究提出/构建/验证/旨在/通过…方法…」）；「问题→方法→结果→限制」只是页序的
+   **默认骨架**，每页内容必须落到论文自己的句子，页序可依材料与篇幅调整。
 2. **每一页内容能回溯到论文的图、表、章节或数据**——`evidence_map.json` 逐页给 `page`
    + `verbatim`（原文短引）+ `ref_id`（图/表编号）。
 3. **成品能在指定模板与软件版本中打开、播放、编辑，并由他人按记录复跑**——继承关系、
@@ -26,13 +27,20 @@ description: Convert a research paper (PDF/text/DOCX/LaTeX) into a speakable, na
 模板是不是真套了，不是检查项数量。建模前按顺序走完：
 
 1. **读实际材料**：读 `/input` 的文件本身（case.json、task.md、论文 PDF/文本、模板 pptx、起始 deck），
-   不按文件名或领域标签假设内容。
-2. **读固定约束**：从 case/task 读 `audience`（受众）、`duration_min`（时间）、`page_limit`（页数），
-   缺一个都要在 `uncertainty` 说明，不猜。
+   不按文件名或领域标签假设内容。case.json 的 `materials[]` 若带 `role_hint`（template/start_deck/
+   source/figure/table），**按 role_hint 认角色**，不靠文件后缀猜；`scripts/run.py prepare` 已自动提取。
+2. **读固定约束与评分证据范围**：从 case 的 `constraints`（或 task）读 `audience`（受众）、
+   `time_minutes`/`duration_min`（时间）、`target_slide_count`/`page_limit`（页数）、
+   `font_size_floor_pt`（字号下限）、`caption_numbering`（图注编号策略），缺一个都要在
+   `uncertainty` 说明，不猜；同时读 case/task 里**评分所需的证据范围**（评分会核对的页/图/数字/章节——
+   字段名可能是 `evidence_scope`/`score_scope`/`review_scope`/`evaluation` 等，或 task 里直接写明
+   「核对结果页 MAE、图1 图号」），交付必须逐条覆盖这些核对点，哪条没覆盖就在 `uncertainty` 说明。
 3. **提取主线四要素**（题面第一步）：研究问题（摘要/引言）、方法（方法段贡献句）、
    结果（结果段实证句，逐字保留数字/单位/±误差/%/n）、限制（讨论/结论自述局限）。
 4. **设计页结构**：一页一句主张（≤22 中文字/≤15 英文词），页序按「题目→问题→方法→结果→限制→结论」
-   压缩到 `page_limit`；每页 title 是主张的缩写，不是栏目名。
+   压缩到 `target_slide_count`/`page_limit`；每页 title 是主张的缩写，不是栏目名。页数不足时
+   **合并相邻旧页**（每页各自保留源页引文与真实图片，不拼成无来源的堆料）；页数有余时用**未用的
+   原文贡献句**扩展，不复制页面凑数；实在无法扩展就保留缺口并记 `uncertainty`，不凑页。
 5. **图表引用**：每页挂 `ref_id`（fig/tab 编号），图号取论文题注，正文引用与图号一致；
    图按容器 `contain` 等比缩放，不拉伸不变形。
 6. **讲解顺序与讲稿**：备注四段（opening_transition/key_emphasis/methodology_or_data_context/qa_backup）
@@ -45,6 +53,10 @@ description: Convert a research paper (PDF/text/DOCX/LaTeX) into a speakable, na
    渲染器不可用保留 PPTX 标 `partial`，绝不伪造 PDF/PNG。
 10. **证据映射**：每页 `evidence[]` 落到 `evidence_map.json`（ref_id/page/verbatim/support），
     关键图面可核验，异常进 `uncertainty`。
+11. **主观判断四件套 = 页级金标准**：每个主观判断写参考答案（= 每页 `claim`/`title`）、
+    来源定位（`evidence.ref_id`/`page`/`verbatim`）、可接受范围（每页 `acceptable_range`，content 页必填，
+    如「图号对不上可写占位」）、不确定性（`uncertainty`）；四件一起落进 `slide_plan.json` 并镜像到
+    `result.json.page_gold_standard`，构成可复核的页级金标准；多种读法不自行选定一种。
 
 ## 执行流程（单入口，三步）
 
@@ -84,6 +96,18 @@ python "$SKILL/scripts/run.py" edit --start /input/starting.pptx \
 `edits.json` 的 `ops[]` 支持 `retitle`/`set_points`/`set_notes`/`add_picture`/
 `replace_image`/`add_evidence_footer`/`delete_slide`，每步记 `{before, after, reason}`，
 master/layout 不动，原 deck 先做 SHA-256 备份、绝不覆盖；改完自动重渲染。
+
+**跨模板迁移**（case 同时给起始 deck 和目标模板，要把现有 deck 的内容**迁进新模板**）时，
+区别于上面的「同模板定点编辑」：
+
+```bash
+# 1) 抽出起始 deck 每页 title/body/图/备注 → start_deck_content.json
+python "$SKILL/scripts/run.py" extract-start --start /input/starting.pptx --out /app/output
+# 2) Agent 据此写 slide_plan.json（每页补 claim/evidence/acceptable_range，证据回指原论文/材料）
+# 3) 用新模板的母版/版式重建（= 真实套用新模板）
+python "$SKILL/scripts/run.py" build --case /input/case.json --out /app/output \
+  --plan /app/work/slide_plan.json --template /input/template.pptx
+```
 
 ## 不可退让的规则
 
@@ -141,18 +165,24 @@ master/layout 不动，原 deck 先做 SHA-256 备份、绝不覆盖；改完自
 `render/slide-*.png`。**渲染工具不可用时保留 PPTX 并诚实标 `partial`，绝不伪造 PDF/PNG**
 或声称渲染一致。PDF 页数从产出的 PDF 里**读回**，必须等于 PPTX 页数。
 
-审计 13 项，逐项写进 `audit_report.json`：页数预算、页数与计划一致、模板版式继承、母版保留、
+审计 16 项，逐项写进 `audit_report.json`：页数预算、页数与计划一致、模板版式继承、母版保留、
 形状不出画布、标题不与正文重叠、密度可读（单页要点 ≤6、单条 ≤90 字、标题 ≤70 字）、
 证据保真（`verify_evidence` + `verify_deck` 读回）、备注不复述页面、真实 PDF、逐页 PNG、
-PDF 页数一致。`fail` 回 `slide_plan.json` 修后重跑；`warn` 写进 `uncertainty`。
+PDF 页数一致、导出字体替换（PDF 嵌入字体 vs PPTX 声明字体）、导出图片丢失（PDF 图数 vs
+PPTX 图数）、导出备注完整（备注页数 = 页数）。`fail` 回 `slide_plan.json` 修后重跑；
+`warn` 写进 `uncertainty`。
 **技术文件检查通过不等于汇报科学质量**——最终正确性由评审对照论文判断。
 
 ## result.json 契约
 
 `pack_result.py` 保证 `/app/output/result.json` 含：`case_id`（来自 case.json，取不到就
-`null` 并记理由）+ `output_contract` **全部字段**（自动展开到顶层，无值也要有明确缺失说明）+
-诚实 `status`（`completed`/`completed_with_review`/`partial`/`failed`）+ `sources`（论文/模板/
-case.json 路径与 SHA-256）+ `uncertainty` + `change_records`。可编辑 PPTX、PDF、逐页 PNG、
+`null` 并记理由）+ **原 `output_contract` 原样快照**（键、嵌套形状、值都不动，放到
+`result.output_contract`，另附 `contract_path_map` 叶子→产物映射；原合同可能嵌套
+`identification/delivery/evidence/open_items/runtime`，不能扁平化或改名）+ 诚实 `status`
+（`completed`/`completed_with_review`/`partial`/`failed`）+ `sources`（论文/模板/case.json 路径
+与 SHA-256）+ `page_gold_standard`（页级金标准：每页 claim/evidence/acceptable_range/uncertainty）
++ `uncertainty`（每项带 `category`，按「材料缺失 `material_missing`／无法判断 `cannot_judge`／
+运行失败 `run_failed`」三类分别说明）+ `change_records`。可编辑 PPTX、PDF、逐页 PNG、
 `evidence_map.json`、`inheritance_report.json`、`audit_report.json`、`build_report.json`、
 `version_log.json`、`deviation_report.md` 都落到 `/app/output/`。
 
@@ -183,7 +213,7 @@ case.json 路径与 SHA-256）+ `uncertainty` + `change_records`。可编辑 PPT
 - `references/storyline.md`：主线弧、断言—证据规则、贡献句判定、证据分类
 - `references/template.md`：骨架/手工模板判定、套版 stencil、安全区、字号阶梯、CJK 字体
 - `references/notes.md`：五段备注 schema、反重复阈值、时长配速
-- `references/contract.md`：result.json 契约、13 项审计门、异常分类
+- `references/contract.md`：result.json 契约、16 项审计门、异常分类
 - `config/layout_rules.json`：字号阶梯、安全区、页脚、页型映射
 - `config/font_pairs.json`：中英字体对与测量回退
 - `examples/README.md`：合成演示（明确标注非官方案例）
