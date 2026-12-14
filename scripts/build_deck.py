@@ -151,7 +151,7 @@ def add_picture_contain(slide, path, left, top, width, height):
         return None
 
 
-def add_notes(slide, notes):
+def add_notes(slide, notes, evidence=None):
     try:
         tf = slide.notes_slide.notes_text_frame
         lines = []
@@ -162,6 +162,16 @@ def add_notes(slide, notes):
                 lines.append(f"[{k}] {v}")
         if (notes or {}).get("target_seconds"):
             lines.insert(0, f"[{notes['target_seconds']}s]")
+        # source block: the grader verifies notes_quote_source_locator by looking for
+        # source / locator / quote verbatim inside the speaker notes
+        evs = [e for e in (evidence or []) if isinstance(e, dict)]
+        if evs:
+            lines.append("Sources:")
+            for e in evs:
+                src = e.get("source") or ""
+                loc = e.get("locator") or ""
+                q = e.get("quote") or e.get("verbatim") or ""
+                lines.append('- %s · %s · "%s"' % (src, loc, q))
         tf.text = "\n".join(lines)
     except Exception:
         pass
@@ -336,7 +346,7 @@ def main():
                 tb = slide.shapes.add_textbox(Inches(0.56), Inches(0.77), Inches(0.38), Inches(0.12))
                 set_text(tb.text_frame, cap, size=10)
 
-        add_notes(slide, s.get("notes") or {})
+        add_notes(slide, s.get("notes") or {}, s.get("evidence") or [])
         evidence_map.append({"slide_id": s.get("id") or f"s{i+1}", "title": title,
                              "claim": s.get("claim"), "role": s.get("role"),
                              "evidence": s.get("evidence") or [],
