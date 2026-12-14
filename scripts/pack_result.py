@@ -275,8 +275,10 @@ def main():
             pl = load_json(args.plan)
             gs = [{"slide": s.get("id"), "role": s.get("role"),
                    "claim": s.get("claim"), "title": s.get("title"),
-                   "evidence": [{"ref_id": e.get("ref_id"), "page": e.get("page"),
-                                 "verbatim": e.get("verbatim")} for e in (s.get("evidence") or [])],
+                   "evidence": [{"source": e.get("source"), "locator": e.get("locator"),
+                                 "quote": e.get("quote") or e.get("verbatim"),
+                                 "ref_id": e.get("ref_id"), "page": e.get("page")}
+                                for e in (s.get("evidence") or [])],
                    "acceptable_range": s.get("acceptable_range"),
                    "uncertainty": s.get("uncertainty")}
                   for s in (pl.get("slides") or [])]
