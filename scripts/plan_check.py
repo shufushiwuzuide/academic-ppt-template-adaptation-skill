@@ -76,9 +76,10 @@ def main():
         if s.get("role") not in ("title",):
             chk(f"evidence_present[{cid}]", bool(ev), "content slide has no evidence")
         for j, e in enumerate(ev):
-            ok = bool(e.get("ref_id") and e.get("page") and e.get("verbatim"))
+            ok = bool(e.get("source") and e.get("locator")
+                      and (e.get("quote") or e.get("verbatim")))
             chk(f"evidence_grounded[{cid}.{j}]", ok,
-                f"evidence missing ref_id/page/verbatim: {e!r}"[:100])
+                f"evidence missing source/locator/quote: {e!r}"[:100])
             if e.get("support") not in ("direct", "bounded_synthesis", "inference", "context"):
                 chk(f"evidence_support[{cid}.{j}]", False, f"bad support {e.get('support')!r}")
                 fails.append(f"evidence_support[{cid}.{j}]")
