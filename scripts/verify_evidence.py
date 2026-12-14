@@ -41,7 +41,7 @@ def main():
         for j, e in enumerate(s.get("evidence") or []):
             code = f"{cid}.{j}"
             page = str(e.get("page") or "")
-            quote = e.get("verbatim") or ""
+            quote = e.get("quote") or e.get("verbatim") or ""
             if not quote:
                 checks.append({"check": f"evidence_quote_missing[{code}]", "status": "fail"})
                 fails.append(f"evidence_quote_missing[{code}]")
