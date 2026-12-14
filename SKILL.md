@@ -131,13 +131,19 @@ python "$SKILL/scripts/run.py" build --case /input/case.json --out /app/output \
 
 ### B. 证据与图表（防张冠李戴）
 
-每页 `evidence[]` 每条必填：
+每页 `evidence[]` 每条必填（对齐官方 `source-bound-academic-presentation/1.0`，评分器会在**备注里逐字核对**这三件）：
 
-- `ref_id`：`evidence_catalog.json` 里存在的图/表编号（如 `fig3`/`tab1`）；
-- `page`：论文页码；`verbatim`：该页的原文短引（自动核对用）；
+- `source`：源文件名（如 `paper.pdf`，与 `/input` 材料一致）；
+- `locator`：章节/段落定位（如 `Introduction, final paragraph`，从论文结构提取）；
+- `quote`：该页主张对应的原文句子（逐字，自动核对用）；
+- `ref_id`：`evidence_catalog.json` 里存在的图/表编号（如 `fig3`/`tab1`，图表引用用）；
+- `page`：论文页码（可选补充）；
 - `support`：`direct`（直接支撑）| `bounded_synthesis`（有界综合）| `inference`（推断）| `context`；
 - `source_attribution`：`this_paper`（本文）| `prior_work`（前人）| `mixed_comparison`（混合对照）；
 - `content_nature`：`empirical_data`（实验数据）| `schematic_illustration`（示意图）| `theoretical_derivation` | `protocol_setup` | `limitation_scope`。
+
+`source`/`locator`/`quote` 三件**必须写进该页 speaker notes**（`build_deck` 自动生成 Sources 块），
+否则评分器的 `notes_quote_source_locator` 检查无法从成品备注里核对来源。
 
 **严禁**把示意图当实验数据、把前人结果当本文结果；数字、±误差、%、单位、样本量 `n`、
 实验条件必须逐字保留。图号取论文题注编号，正文引用与图号一致（`plan_check` 用
