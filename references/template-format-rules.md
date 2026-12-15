@@ -26,7 +26,6 @@
 | `template_layout` | 目标 layout 的真实索引或名称 |
 | `title` / `claim` | 节页名与唯一主主张；claim 不得重复 title |
 | `evidence_id` / `claim_evidence` | 主主张的证据 id 与 `{quote, locator, source}` |
-| `acceptable_range` | 该页主观判断的可接受范围（content 页必填），如「图号对不上可写占位」；多种读法不自行选定一种 |
 | `claims[]` | 0–4 条支撑主张；qualitative 写 `text`，quantitative 写 `label/value/display/unit`，均含 `evidence` 与可选 `asset_refs` |
 | `assets[]` | 1–2 个同页图；`id/source_pdf|path/page/crop/kind/evidence` |
 | `table` | 可选原生表格；`columns` 1–4 列、`rows` 1–6 行，每行 `eid/cells/evidence` |
@@ -36,10 +35,6 @@
 一致且逐字出现在该条 quote；表格数值同理。资产图必须被同页至少一条 claim 的 `asset_refs`
 引用。roles 需覆盖 title/problem/method/results/conclusion，且要有独立 limitations 页或
 有来源的 `notes.limits`。
-
-`result.json.uncertainty` 每项带 `category`，按题面三类**分别**说明：`material_missing`
-（材料缺失）/ `cannot_judge`（无法判断）/ `run_failed`（运行失败）；同一问题不得混为一条
-笼统的"不确定"。
 
 ## 版式规则资产
 
