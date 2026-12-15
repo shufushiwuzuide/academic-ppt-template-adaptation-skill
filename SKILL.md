@@ -52,13 +52,15 @@ python "$SKILL/scripts/parse_sources.py" --input /input --out /app/work/sources/
 
 ```bash
 python "$SKILL/scripts/inspect_template.py" "$TARGET_TEMPLATE" --out /app/work/template-inventory.json
-python "$SKILL/scripts/extract_deck_content.py" "$STARTING_DECK" --out /app/work/starting-deck.json
+python "$SKILL/scripts/extract_deck_content.py" "$STARTING_DECK" --out /app/work/starting-deck.json \
+  --asset-dir /app/work/deck-images
 ```
 
 `inspect_template.py` 输出：母版/layout 数量、每版式的占位符类型与矩形、画布尺寸、
 主题字体声明与**主题色方案**（dk1/lt1/dk2/lt2/accent1-6/hlink/folHlink）、起始页清单。
 `extract_deck_content.py` 输出起始 deck 的逐页结构：layout 名称与 relId、形状（文字、
-几何、图片 sha256、表格）、备注与主题。两个脚本只读，绝不改写源文件。
+几何、表格）、备注与主题；加 `--asset-dir` 时把嵌入图片 blob **原样写出**并在每条形状的
+`image.path` 登记（sha256 不变），供迁移时重新放置，不丢图。两个脚本只读，绝不改写源文件。
 
 依赖 `python-pptx==1.0.2`（含 Pillow，本 Skill 配套合成样例已验证）。平台未预装且允许时
 `python -m pip install python-pptx==1.0.2`。**缺失依赖、加密 PDF、字体缺失、模板无可编辑
@@ -106,6 +108,10 @@ python "$SKILL/scripts/check_deck.py" /app/work/deck-model.json --out /app/work/
 asset 绑定真实 PDF 页号与归一化 crop，或真实提供的 PNG/JPEG；保留页号、crop、源 PDF 哈希、
 PNG 哈希与尺寸。示意机画标 `kind:"schematic"` 并注明非实验数据。每条 supporting claim 用
 `asset_refs` 显式链接同页图。
+
+迁移/适配场景里，起始 deck 已嵌入的图片直接用 `starting-deck.json` 中对应形状的
+`image.path` 作 asset 的 `path`（不填 source_pdf/crop）；`extract_asset.py` 原样保留并
+核对 sha256，再由 `make_deck` 重新放置，不因「换模板」丢原图。
 
 ```bash
 python "$SKILL/scripts/extract_asset.py" /app/work/deck-model.json \
