@@ -76,8 +76,8 @@ Agent 可按机构模板**收紧**具体字号/间距，但不得降低 `hard_mi
 - 标题最多 2 行；正文按 `make_deck.required_lines` 的同一宽度模型保守估算行数。
 - 中英文：继承主题 major/minor 的 latin 与 east-asian 字体；缺字必须记入导出报告，
   不得静默重排。正文/标题文字与底色对比度不低于 4.5:1（`template_lib.contrast_ratio`）。
-- 图表：按容器等比缩放/裁切，不得拉伸变形；保留坐标轴与图例可读（短边 ≥144pt，回读时
-  不达标记 warning 而非放大硬塞）；图号与正文引用、图注一一对应。
+- 图表：按容器等比缩放/裁切，不得拉伸变形；保留坐标轴与图例可读（短边 ≥144pt，不达即
+  拒绝并要求换容器/拆图，而非放大硬塞）；图号与正文引用、图注一一对应。
 - 批量一致性：整册正文页的标题位置、来源页脚几何、页码位置、留白与字号层级统一。
 
 详细字段与检查项见 [references/template-format-rules.md](references/template-format-rules.md)。
