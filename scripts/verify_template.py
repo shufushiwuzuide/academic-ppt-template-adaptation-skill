@@ -183,6 +183,15 @@ def verify(template_pptx, deck_pptx, model, policy=None):
                     if not ok:
                         errors.append({"code": "picture_stretched", "path": f"slide[{idx}]/{s.name}",
                                        "message": f"aspect ratio changed by {ratio_diff:.2%}"})
+                    short_side_pt = min(s.width, s.height) / 12700.0
+                    min_short = float(policy.get("figure_min_short_side_pt", 144))
+                    ok_short = short_side_pt >= min_short
+                    checks.append({"id": f"{prefix}_picture_{s.name}_readable", "pass": ok_short,
+                                   "detail": f"short_side={short_side_pt:.0f}pt min={min_short}pt"})
+                    if not ok_short:
+                        warnings.append({"code": "picture_short_side_below_readability",
+                                         "path": f"slide[{idx}]/{s.name}",
+                                         "message": f"placed short side {short_side_pt:.0f}pt below {min_short}pt readability assumption"})
                 except Exception as exc:
                     warnings.append({"code": "picture_inspect_failed", "path": f"slide[{idx}]/{s.name}",
                                      "message": str(exc)})
