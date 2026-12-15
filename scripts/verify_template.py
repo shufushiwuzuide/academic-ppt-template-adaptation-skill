@@ -189,9 +189,9 @@ def verify(template_pptx, deck_pptx, model, policy=None):
                     checks.append({"id": f"{prefix}_picture_{s.name}_readable", "pass": ok_short,
                                    "detail": f"short_side={short_side_pt:.0f}pt min={min_short}pt"})
                     if not ok_short:
-                        warnings.append({"code": "picture_short_side_below_readability",
-                                         "path": f"slide[{idx}]/{s.name}",
-                                         "message": f"placed short side {short_side_pt:.0f}pt below {min_short}pt readability assumption"})
+                        errors.append({"code": "picture_short_side_below_readability",
+                                       "path": f"slide[{idx}]/{s.name}",
+                                       "message": f"placed short side {short_side_pt:.0f}pt below {min_short}pt readability floor"})
                 except Exception as exc:
                     warnings.append({"code": "picture_inspect_failed", "path": f"slide[{idx}]/{s.name}",
                                      "message": str(exc)})
