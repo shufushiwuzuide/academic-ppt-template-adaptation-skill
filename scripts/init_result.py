@@ -143,6 +143,11 @@ def main():
             result[k] = None
     result["sources"] = []
     result["uncertainty"] = []
+    if input_problem:
+        result["uncertainty"].append({"category": "material_missing", "note": input_problem})
+    if case_id is None:
+        result["uncertainty"].append({"category": "material_missing",
+                                      "note": "no explicit case identifier in input"})
 
     null_reasons = {}
     for k in keys:
