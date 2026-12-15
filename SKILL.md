@@ -35,9 +35,6 @@ cat environment/resources.yaml
 - **目标模板（target template）**：母版、layout、主题字体/主题色、版式、页脚规则。
 
 多个 PPTX/图片同时存在时，按任务说明与文件实际内容辨别角色，不从文件名猜。
-同时从 case/task 读**固定约束**：`audience`（受众）、`time_minutes`/`duration_min`（时长）、
-`target_slide_count`/`page_limit`（页数），以及评分所需的证据范围（评分会核对的页/图/数字/章节）；
-缺一个约束就在 `uncertainty` 说明，不猜。
 本课题的核心场景是「把已有 deck 迁移/适配到新模板」；若 case 只给论文+模板而没有
 起始 deck，则按模板直接生成。渲染/Office 后端以 resources.yaml 与运行时**实际可执行**
 工具为准。
@@ -91,10 +88,7 @@ title、problem、method、results、conclusion；limits 可独立页或写入 `
 
 对每个起始 deck 页面决定去向：**保留并 re-type 到目标 layout、合并、拆页、或按任务
 删除（删除必须显式记录理由）**。每页写 `template_layout`（inspect 返回的真实索引或名称），
-并把数字/单位/图号/表格行逐条绑定源 quote 与 locator。每页主观判断写清**四件套**（题面
-要求的页级金标准）：`claim`/`title`（参考答案）、`claim_evidence`（来源定位
-quote/locator/source/ref_id）、`acceptable_range`（可接受范围，content 页必填，如「图号
-对不上可写占位」）、`notes.limits`（不确定性）。Schema 与页级 JSON 见
+并把数字/单位/图号/表格行逐条绑定源 quote 与 locator。Schema 与页级 JSON 见
 [references/template-format-rules.md](references/template-format-rules.md)。
 
 生成 `/app/work/deck-model.json` 后先校验：
@@ -166,10 +160,19 @@ python "$SKILL/scripts/check_result.py" --case /input/case.json --result /app/ou
 `evidence-map.{json,md}`、`speaker-notes.md`、`verification.json`、`template-verification.json`、
 `office-render.json` 与 `result.json`。模板、依赖、后端、字体、源版本、变更与未执行检查
 分别记录。`result.json` 含 `case_id`、真实状态、全套原 `output_contract` 字段加
-sources/uncertainty/change_records；`uncertainty` 每项带 `category`，按题面三类**分别**
-说明——`material_missing`（材料缺失）/ `cannot_judge`（无法判断）/ `run_failed`（运行失败）。
-`completed` 要有相应产物与验证支持，缺失/无法判断/运行失败各归其类、分列 partial 或失败
-状态，不用保守声明冒充已交付。
+sources/uncertainty/change_records；`completed` 要有相应产物与验证支持，材料缺失/流程故障/
+导出未完成分列 partial 或失败状态，不用保守声明冒充已交付。
+
+`uncertainty` 每条必须带 `category`，按题面三类**分别**说明，不得混为一条笼统的「不确定」：
+
+| category | 适用 |
+|-|-|
+| `material_missing` | 输入 case/材料/模板/起始 deck 缺失或不可读（`init_result.py` 已自动填入 case 不可读与无 case_id） |
+| `cannot_judge` | 模板缺版式、占位符不足、字体缺失、公式为图片、图表源失效等可降级但无法完全判定，或科学判断暂无法确认 |
+| `run_failed` | 依赖缺失、脚本报错、Office 导出失败、渲染后端缺失导致对应产物未产出 |
+
+`init_result.py` 只负责 `material_missing` 的保底；`cannot_judge` 与 `run_failed` 由各步按
+真实运行结果追加到 `result.json` 的 `uncertainty`，不因保守声明把失败写成「已完成」。
 
 ## 修改给定 PPTX
 
