@@ -31,7 +31,6 @@
       "claim": "The comparison is single-protocol and in vitro.",
       "evidence_id": "P2",
       "claim_evidence": {"quote": "The question is descriptive and in vitro; it does not address durability in service or clinical performance.", "locator": "§Research question", "source": "source.md"},
-      "acceptable_range": "可接受：限定为 descriptive / in vitro 的表述；不接受：写成临床或耐久性结论",
       "claims": [],
       "notes": {"transition": "Bound what the fixture can answer before describing the protocol."}
     },
@@ -41,7 +40,6 @@
       "claim": "Matched coupons are incubated and measured with one assay.",
       "evidence_id": "P3",
       "claim_evidence": {"quote": "Each coating is applied to matched coupons, incubated under one stated condition, and measured with the same adhesion assay.", "locator": "§Method record", "source": "source.md"},
-      "acceptable_range": "可接受：条件与检测按 source.md 逐字记录；不接受：补造未记录的实验条件",
       "claims": [],
       "notes": {"transition": "Use the recorded protocol to explain which measurement enters the result page."}
     },
@@ -51,7 +49,6 @@
       "claim": "Coating C has the largest measured adhesion score.",
       "evidence_id": "P4",
       "claim_evidence": {"quote": "Coating C has the largest measured adhesion score among the three listed coatings.", "locator": "§Results", "source": "source.md"},
-      "acceptable_range": "可接受：数字 2.1 逐字取自结果表；不接受：取整或换算成其他单位",
       "claims": [
         {"eid": "E4", "kind": "quantitative", "label": "Coating C adhesion", "value": 2.1, "display": "2.1", "unit": "a.u.", "evidence": {"quote": "Coating C | 2.1", "locator": "§Results table, Coating C row", "source": "source.md"}}
       ],
@@ -71,7 +68,6 @@
       "claim": "The source supports a descriptive ordering within one protocol.",
       "evidence_id": "P5",
       "claim_evidence": {"quote": "The source supports a descriptive ordering within this single-protocol fixture.", "locator": "§Conclusion and limits", "source": "source.md"},
-      "acceptable_range": "可接受：结论限于单方案内的描述性排序；不接受：外推到显著性/耐久性/应用结论",
       "claims": [],
       "notes": {"transition": "Close with the recorded ordering and its scope boundary.", "limits": "No significance test, durability result, or application conclusion is supplied."}
     }
