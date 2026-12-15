@@ -76,8 +76,8 @@ Agent 可按机构模板**收紧**具体字号/间距，但不得降低 `hard_mi
 - 标题最多 2 行；正文按 `make_deck.required_lines` 的同一宽度模型保守估算行数。
 - 中英文：继承主题 major/minor 的 latin 与 east-asian 字体；缺字必须记入导出报告，
   不得静默重排。正文/标题文字与底色对比度不低于 4.5:1（`template_lib.contrast_ratio`）。
-- 图表：按容器等比缩放/裁切，不得拉伸变形；保留坐标轴与图例可读（短边 ≥144pt 为规划假设）；
-  图号与正文引用、图注一一对应。
+- 图表：按容器等比缩放/裁切，不得拉伸变形；保留坐标轴与图例可读（短边 ≥144pt，回读时
+  不达标记 warning 而非放大硬塞）；图号与正文引用、图注一一对应。
 - 批量一致性：整册正文页的标题位置、来源页脚几何、页码位置、留白与字号层级统一。
 
 详细字段与检查项见 [references/template-format-rules.md](references/template-format-rules.md)。
@@ -130,9 +130,10 @@ python "$SKILL/scripts/make_deck.py" /app/work/deck-model-with-assets.json \
 
 `template_path` 指向目标模板时，生成器以模板为基底新增 slide，保留 master/layout/theme/
 notesMaster 原字节；仅允许新增 notesMaster 及其独立 theme 引用（PowerPoint 备注所需），
-写入报告，其他部件变化一律拒绝。标题/正文只读继承 layout/master 字号，正文下限 18pt、
-标题下限 28pt；禁用文本框自动缩小，溢出即要求精简/拆页。`layout-preview.svg` 只是布局
-示意，不是 Office 导出。**模板已有起始 slide 时不允许 make_deck 静默删掉；走编辑路径。**
+写入报告，其他部件变化一律拒绝。标题/正文只读继承 layout/master 字号，正文按 18pt 阶梯
+（≥ hard_min 14pt）、标题按 28pt 阶梯；禁用文本框自动缩小，溢出即要求精简/拆页。
+`layout-preview.svg` 只是布局示意，不是 Office 导出。**模板已有起始 slide 时不允许
+make_deck 静默删掉；走编辑路径。**
 
 ## 7. 独立回读：模板继承 + 版式一致性 + 实际导出
 
@@ -178,7 +179,9 @@ sources/uncertainty/change_records；`completed` 要有相应产物与验证支�
 | `run_failed` | 依赖缺失、脚本报错、Office 导出失败、渲染后端缺失导致对应产物未产出 |
 
 `init_result.py` 只负责 `material_missing` 的保底；`cannot_judge` 与 `run_failed` 由各步按
-真实运行结果追加到 `result.json` 的 `uncertainty`，不因保守声明把失败写成「已完成」。
+真实运行结果追加到 `result.json` 的 `uncertainty`：脚本报错/依赖缺失/Office 导出失败写
+`run_failed`；模板缺版式/占位符不足/字体缺失/公式为图片等可降级问题写 `cannot_judge`。
+不因保守声明把失败写成「已完成」。
 
 ## 可接受范围与金标准（对应题面「参考答案/可接受范围/不确定性」与「金标准/日志/版本记录」）
 
