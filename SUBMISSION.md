@@ -18,7 +18,8 @@
 使用者在 `/input` 提供任务说明、源材料、目标模板与（迁移场景下的）起始 deck。Skill 流程：
 
 1. **盘点**：`inspect_template.py` 读目标模板的母版/layout/占位符/主题字体与**主题色方案**；
-   `extract_deck_content.py` 只读提取起始 deck 的逐页文字、几何、图片哈希、表格与备注。
+   `extract_deck_content.py` 只读提取起始 deck 的逐页文字、几何、表格与备注，并把嵌入图片
+   原样写出（sha256 不变），供迁移时重新放置不丢图。
 2. **规划**：把起始 deck 内容按「问题—方法—结果—结论与限制」重新映射到目标 layout，
    逐页写唯一主张、证据 quote/locator/source、图表引用与图号，生成 `deck-model.json`。
 3. **校验**：`check_deck.py` 画前拒绝悬空引用、数值与源不符、备注复述页面、模板缺失等。
