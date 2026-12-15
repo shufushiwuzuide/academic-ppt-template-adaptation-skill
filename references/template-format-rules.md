@@ -70,8 +70,8 @@
 - `sNN_title_fits`：标题估算行数不超过 `title_max_lines`；
 - `sNN_font_floor`：正文占位符最小 run 不小于 `hard_min_body_pt`；
 - `sNN_picture_*_aspect`：图片放置宽高比与源像素比一致（容差 3%）；
-- `sNN_picture_*_readable`：图片放置后短边不低于 `figure_min_short_side_pt`（不达标记
-  warning，不放大硬塞）；
+- `sNN_picture_*_readable`：图片放置后短边不低于 `figure_min_short_side_pt`（不达即拒绝，
+  不放大硬塞）；
 - `batch_footer_present` / `batch_footer_rect_uniform`：正文页来源页脚齐备且几何一致；
 - `batch_title_rect_uniform`：正文页标题位置一致（封面除外）；
 - `theme_scheme_present`：主题色方案已提取。
