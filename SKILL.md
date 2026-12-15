@@ -174,6 +174,16 @@ sources/uncertainty/change_records；`completed` 要有相应产物与验证支�
 `init_result.py` 只负责 `material_missing` 的保底；`cannot_judge` 与 `run_failed` 由各步按
 真实运行结果追加到 `result.json` 的 `uncertainty`，不因保守声明把失败写成「已完成」。
 
+## 可接受范围与金标准（对应题面「参考答案/可接受范围/不确定性」与「金标准/日志/版本记录」）
+
+- **主观判断的可接受范围**：标题 ≤2 行、正文 ≥14pt、图注 ≥10pt、对比度 ≥4.5:1、图短边
+  ≥144pt；超出即要求精简/拆页，不靠自动缩小硬塞。每一项判断 = 阈值（参考答案）+ 页级
+  quote/locator/source（来源定位）+ `uncertainty` 三类（不确定性）。
+- **数值/结构/操作的金标准**：数值逐字（`numeric_not_verbatim`，display 必须出现在 source
+  quote）、母版/版式/主题字节一致（`template_parts_identical`）、图片等比（容差 3%）、
+  页脚/标题几何统一（batch 检查）。每项对应一份可复核日志（各步 report）+ 版本记录
+  （`layout-policy.json` version、源版本、`pptx_sha256`、`pdf_byte_sha256`）。
+
 ## 修改给定 PPTX
 
 先备份并 inspect，记录 before hash、布局与形状清单。编辑操作写 `ops[]`，原稿从不覆盖；
