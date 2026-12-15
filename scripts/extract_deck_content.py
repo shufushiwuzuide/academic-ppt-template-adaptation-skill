@@ -32,7 +32,7 @@ def _rect(shape) -> list:
     return [shape.left, shape.top, shape.width, shape.height]
 
 
-def _shape_record(shape, slide) -> dict:
+def _shape_record(shape, slide, asset_dir=None, slide_number=None) -> dict:
     rec = {
         "name": shape.name,
         "shape_type": str(shape.shape_type),
@@ -53,11 +53,22 @@ def _shape_record(shape, slide) -> dict:
     if shape.shape_type == 13:  # PICTURE
         try:
             image = shape.image
+            blob = image.blob
             rec["image"] = {
-                "sha256": _sha(image.blob),
+                "sha256": _sha(blob),
                 "content_type": image.content_type,
                 "pixel_size": list(image.size),
             }
+            if asset_dir is not None:
+                ext = {"image/png": ".png", "image/jpeg": ".jpg",
+                       "image/jpg": ".jpg"}.get(image.content_type, ".img")
+                safe_name = "".join(c if c.isalnum() or c in "_-" else "_" for c in shape.name)[:48] or "pic"
+                fname = "s%02d_%s_%s%s" % (slide_number or 0, safe_name,
+                                           rec["image"]["sha256"][:8], ext)
+                fpath = Path(asset_dir) / fname
+                fpath.parent.mkdir(parents=True, exist_ok=True)
+                fpath.write_bytes(blob)
+                rec["image"]["path"] = str(fpath.resolve())
         except Exception as exc:  # embedded media unavailable in this backend
             rec["image_unavailable"] = str(exc)
     if getattr(shape, "has_table", False) and shape.table is not None:
@@ -69,7 +80,7 @@ def _shape_record(shape, slide) -> dict:
     return rec
 
 
-def extract(path) -> dict:
+def extract(path, asset_dir=None) -> dict:
     path = Path(path)
     if path.suffix.lower() != ".pptx" or not path.is_file():
         raise ValueError("extract_deck_content requires an actual editable .pptx")
@@ -99,7 +110,7 @@ def extract(path) -> dict:
             "layout_index": list(prs.slide_layouts).index(layout) if layout in list(prs.slide_layouts) else None,
             "layout_relid": layout_relid,
             "shape_count": len(slide.shapes),
-            "shapes": [_shape_record(s, slide) for s in slide.shapes],
+            "shapes": [_shape_record(s, slide, asset_dir, number) for s in slide.shapes],
             "notes": notes,
         })
     return {
@@ -118,9 +129,12 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("pptx")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--asset-dir", default=None,
+                    help="optional directory to write extracted picture blobs; "
+                         "records image.path per shape for template migration")
     args = ap.parse_args()
     try:
-        result = extract(args.pptx)
+        result = extract(args.pptx, args.asset_dir)
     except Exception as exc:
         print(type(exc).__name__ + ": " + str(exc))
         return 2
