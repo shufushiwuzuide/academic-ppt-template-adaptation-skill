@@ -150,6 +150,9 @@ def insert_asset(slide, asset, box):
     x, y, w, h = box; caption_h = Inches(0.39)
     scale = min(w / iw, (h - caption_h) / ih)
     pw, ph = int(iw * scale), int(ih * scale)
+    short_pt = min(pw, ph) / 12700.0
+    if short_pt < 144:  # keep axis/legend readable; matches DEFAULT_POLICY.figure_min_short_side_pt
+        raise ValueError(f"asset {asset['id']}: placed short side {short_pt:.0f}pt below 144pt readability floor; enlarge the container or split, do not shrink to fit")
     picture = slide.shapes.add_picture(path, x + int((w - pw) / 2), y + int(((h - caption_h) - ph) / 2), width=pw, height=ph)
     picture.name = "sb-asset-" + asset["id"]
     caption = slide.shapes.add_textbox(x, y + h - caption_h, w, caption_h)
